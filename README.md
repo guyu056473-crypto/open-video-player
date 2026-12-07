@@ -10,7 +10,7 @@
 | 能力 | 说明 |
 | --- | --- |
 | 格式 | MP4 / WebM / Ogg（原生），HLS `.m3u8`（Safari 原生，其它浏览器走 hls.js） |
-| 公共片库 | 直连 **NASA 影像库**：关键词搜索、点击即播，公共领域素材，按需回退到原片 |
+| 公开视频源 | **NASA**（公共领域，免 Key）与 **Pexels**（免费素材，需免费 API Key），关键词搜索、点击即播 |
 | 播放列表 | 多个来源排队、上一个 / 下一个、自动连播、可删除 |
 | 本地文件 | 选择文件或**直接拖进页面**，不走上传、不联网 |
 | 字幕 | 外挂 WebVTT：本地 `.vtt` 或同源 / CORS 允许的 URL，可切换、可关闭 |
@@ -22,16 +22,24 @@
 | 响应式 | 桌面双栏、平板单栏、手机紧凑控制条；支持 iOS 内联播放 |
 | 无障碍 | 按钮都有 `aria-label`，键盘焦点可见，进度条是原生 `range` |
 
-## 公共片库（NASA）
+## 公开视频源
 
-右侧「公共片库」直接调用 **NASA 影像库**的公开接口：
+右侧「公开视频源」有两个来源，按钮切换：
 
-- 搜索：`https://images-api.nasa.gov/search?media_type=video&q=<关键词>`
-- 播放：`https://images-assets.nasa.gov/video/<nasa_id>/<nasa_id>~preview.mp4`，失败时自动回退到 `~orig.mp4`
+**NASA（默认，免 Key）**
 
-NASA 的影像与视频绝大多数属于**公共领域**（可自由观看、转载、二次使用），少数含第三方素材的条目以官网标注为准，所以每条都保留了 `nasa_id`，可以到 [images.nasa.gov](https://images.nasa.gov/) 查原条目。
+- 搜索：`https://images-api.nasa.gov/search?media_type=video&q=<关键词>`（响应头带 `Access-Control-Allow-Origin: *`）
+- 播放：`★~preview.mp4`，失败自动回退到 `★~orig.mp4`
+- 许可：NASA 影像多为公共领域，少数含第三方素材的以官网为准；条目都保留了 `nasa_id`，可在 [images.nasa.gov](https://images.nasa.gov/) 查原条目
 
-接口带 `Access-Control-Allow-Origin: *`，所以纯静态页面就能直接搜索，不需要后端代理。**注意**：`archive.org`、Wikimedia 这类片库在部分网络（例如国内直连）访问不到，所以没有作为默认来源；如果你的网络能访问，可以自己按同样的方式接进来。
+**Pexels（需免费 API Key）**
+
+- 到 [pexels.com/api](https://www.pexels.com/api/) 免费申请，把 Key 填进页面的输入框，**只保存在本机 localStorage**，不会上传到任何服务器
+- 搜索：`https://api.pexels.com/videos/search?query=…`（响应头带 `Access-Control-Allow-Origin: *`）
+- 播放：自动挑选一条宽度 ≥1280 的 MP4
+- 许可：[Pexels License](https://www.pexels.com/license/) —— 免费使用、可商用、无需署名（不建议原样转售素材本身）
+
+**关于其它片库**：`archive.org`、Wikimedia Commons、美国国会图书馆（Cloudflare 拦截）在部分网络下访问不到，所以没有作为默认来源；如果你的网络能访问，可以按同样的方式自己接。
 
 ## 示例内容与许可
 
@@ -43,9 +51,6 @@ NASA 的影像与视频绝大多数属于**公共领域**（可自由观看、�
 | Big Buck Bunny · 预告片 | 同上 | CC BY 3.0 | media.w3.org（W3C 公开测试素材） |
 | Sintel · 预告片 | Sintel (2010) | CC BY 3.0 | [Blender 基金会](https://durian.blender.org/) 开放电影，media.w3.org |
 | 花朵 | MDN 示例素材 | CC0（公共领域） | MDN Web Docs |
-
-- **CC BY 3.0**：允许自由观看、分发、剪辑和商用，只需保留原作者署名（页面上已标注）。
-- **CC0**：作者放弃全部权利，等同于公共领域。
 
 播放器本身只提供播放能力：你可以放任何自己有权观看的内容，但请遵守素材各自的许可与所在地法律。本仓库不提供、也不聚合任何盗版影视源。
 
@@ -68,7 +73,7 @@ python -m http.server 8080
 
 ## 用法
 
-- **找公开视频**：在「公共片库」里搜 `apollo`、`mars`、`launch`、`ISS` 等关键词，点结果即播。
+- **找公开视频**：在「公开视频源」里选 NASA 或 Pexels，输入关键词（`apollo`、`mars`、`城市`、`海洋`…），点结果即播。
 - **看示例**：点「开源示例」里的任意一条，标题栏会显示许可证和署名。
 - **播放网络视频**：把 `.mp4` 或 `.m3u8` 地址粘到「载入视频」输入框，回车。
 - **播放本地视频**：点「选择本地文件」，或者把文件拖到页面任意位置。
@@ -96,14 +101,14 @@ HEVC / AV1 / MKV 等编码能否播放，取决于浏览器内置的解码器，
 - **iOS 全屏**走 `webkitEnterFullscreen`，是全屏播放器而不是页面全屏；画中画在 iOS 上支持有限。
 - **大文件**：本地文件通过 `URL.createObjectURL` 播放，不占内存拷贝，但受浏览器单文件解码能力限制。
 - 播放位置按 URL 记录在 `localStorage`，同一浏览器同一设备有效，换设备不同步。
-- 公共片库与示例依赖外部站点（NASA、Mux、W3C、MDN），断网或对方调整地址时会加载失败，这时用自己的视频即可。
+- 公开视频源依赖外部服务（NASA、Pexels），断网、限流或对方调整接口时会失败，这时用自己的视频即可。
 
 ## 目录结构
 
 ```
 index.html   页面结构、SVG 图标、控件
 styles.css   主题变量、布局、控件样式（深浅色）
-app.js       播放逻辑：源加载、HLS、字幕、NASA 片库、快捷键、状态持久化
+app.js       播放逻辑：源加载、HLS、字幕、公开视频源、快捷键、状态持久化
 .github/workflows/pages.yml   GitHub Pages 自动部署
 ```
 
