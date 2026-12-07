@@ -10,13 +10,18 @@
  * - 字幕：<track> + WebVTT
  * - 画中画、全屏：优先用标准 API，iOS 回退到 webkitEnterFullscreen
  *
- * 内置示例只收录可自由使用的素材（CC BY 3.0 / CC0），不含来源不明的视频。
+ * 内容来源：
+ * - 「公共片库」走 NASA 影像库公开接口（公共领域，接口带 CORS）
+ * - 「开源示例」是 CC BY 3.0 / CC0 素材
+ * - 其余内容由使用者自己提供（本地文件或自己的直链）
  */
 (() => {
   'use strict'
 
   const $ = (selector, root = document) => root.querySelector(selector)
   const STORE_KEY = 'openvideo:v1'
+  const NASA_API = 'https://images-api.nasa.gov/search'
+  const NASA_ASSETS = 'https://images-assets.nasa.gov/video'
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
   function clamp(value, min, max) {
@@ -80,6 +85,10 @@
     urlForm: $('#urlForm'),
     urlInput: $('#urlInput'),
     fileInput: $('#fileInput'),
+    nasaForm: $('#nasaForm'),
+    nasaInput: $('#nasaInput'),
+    nasaList: $('#nasaList'),
+    nasaHint: $('#nasaHint'),
     samples: $('#samples'),
     playlist: $('#playlist'),
     count: $('#count'),
@@ -139,7 +148,13 @@
         positions: prefs.positions,
         entries: state.entries
           .filter((entry) => !entry.url.startsWith('blob:'))
-          .map((entry) => ({ url: entry.url, title: entry.title, license: entry.license, credit: entry.credit }))
+          .map((entry) => ({
+            url: entry.url,
+            title: entry.title,
+            license: entry.license,
+            credit: entry.credit,
+            altUrl: entry.altUrl,
+          }))
           .slice(0, 50),
       }))
     } catch {
@@ -217,6 +232,65 @@
     })
   }
 
+  /* -------------------------------------------------------------- NASA 片库 */
+
+  async function searchNasa(term) {
+    const query = (typeof term === 'string' ? term : el.nasaInput.value).trim() || 'apollo'
+    el.nasaHint.textContent = `正在搜索「${query}」…`
+    try {
+      const response = await fetch(`${NASA_API}?media_type=video&page_size=12&q=${encodeURIComponent(query)}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await response.json()
+      const items = (data.collection && data.collection.items) || []
+      renderNasa(items, query)
+    } catch (error) {
+      el.nasaList.textContent = ''
+      el.nasaHint.textContent = `搜索失败：${error.message}。NASA 接口需要联网，部分网络环境可能访问不到。`
+    }
+  }
+
+  function renderNasa(items, query) {
+    el.nasaList.textContent = ''
+    const usable = items.filter((item) => item && item.data && item.data[0] && item.data[0].nasa_id)
+    if (usable.length === 0) {
+      el.nasaHint.textContent = `没搜到「${query}」相关的视频，换个关键词试试（比如 apollo、mars、launch、ISS）。`
+      return
+    }
+    usable.forEach((item) => {
+      const info = item.data[0]
+      const listItem = document.createElement('li')
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'item'
+
+      const title = document.createElement('span')
+      title.className = 'item__title'
+      title.textContent = info.title || info.nasa_id
+
+      const meta = document.createElement('span')
+      meta.className = 'item__url'
+      const date = typeof info.date_created === 'string' ? info.date_created.slice(0, 10) : ''
+      meta.textContent = [date, 'NASA · 公共领域'].filter(Boolean).join(' · ')
+
+      button.append(title, meta)
+      button.addEventListener('click', () => playNasa(info.nasa_id, info.title || info.nasa_id))
+      listItem.append(button)
+      el.nasaList.append(listItem)
+    })
+    el.nasaHint.textContent = `「${query}」找到 ${usable.length} 条视频，点击即播（来源 NASA 影像库）。`
+  }
+
+  function playNasa(id, title) {
+    const base = `${NASA_ASSETS}/${encodeURIComponent(id)}/${encodeURIComponent(id)}`
+    addEntry({
+      title,
+      url: `${base}~preview.mp4`,
+      altUrl: `${base}~orig.mp4`,
+      license: 'NASA 公共领域',
+      credit: 'images.nasa.gov',
+    })
+  }
+
   function renderPlaylist() {
     el.playlist.textContent = ''
     state.entries.forEach((entry, index) => {
@@ -271,6 +345,8 @@
       title: (source.title || guessTitle(url)).slice(0, 120),
       license: source.license,
       credit: source.credit,
+      altUrl: source.altUrl,
+      usedAlt: false,
       subs: [],
     })
     renderPlaylist()
@@ -343,6 +419,7 @@
     el.quality.hidden = true
     el.quality.textContent = ''
     el.nowTitle.textContent = entry.title
+    entry.usedAlt = false
 
     const parts = [entry.url.startsWith('blob:') ? '本地文件' : entry.url]
     if (entry.license) parts.push(entry.license)
@@ -714,6 +791,14 @@
     })
 
     el.video.addEventListener('error', () => {
+      const entry = state.entries[state.index]
+      // NASA 片库优先试压缩版，失败时自动回退到原片。
+      if (entry && entry.altUrl && entry.usedAlt !== true) {
+        entry.usedAlt = true
+        el.video.src = entry.altUrl
+        void startPlayback()
+        return
+      }
       const codes = {
         1: '播放被中止。',
         2: '网络错误，视频没有加载下来。',
@@ -741,6 +826,11 @@
       if (!value) return
       addEntry({ url: value })
       el.urlInput.value = ''
+    })
+
+    el.nasaForm.addEventListener('submit', (event) => {
+      event.preventDefault()
+      void searchNasa(el.nasaInput.value)
     })
 
     el.fileInput.addEventListener('change', () => {
@@ -873,6 +963,8 @@
 
     prefs.entries.forEach((entry) => addEntry(entry, { autoplay: false }))
     renderPlaylist()
+
+    void searchNasa('apollo')
 
     const params = new URLSearchParams(location.search)
     const shared = params.get('url') || params.get('src') || decodeURIComponent(location.hash.replace(/^#/, ''))
