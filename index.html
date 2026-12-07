@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>OpenVideo · 全平台网页视频播放器</title>
-  <meta name="description" content="开源的全平台网页视频播放器：MP4/WebM/HLS、外挂字幕、播放列表、NASA 公共片库、键盘快捷键、记忆播放位置，零构建，可直接托管到 GitHub Pages。" />
+  <meta name="description" content="开源的全平台网页视频播放器：MP4/WebM/HLS、外挂字幕、播放列表、NASA / Pexels 公开视频源、键盘快捷键、记忆播放位置，零构建，可直接托管到 GitHub Pages。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M25 19l20 13-20 13z' fill='white'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -117,13 +117,21 @@
       </section>
 
       <section class="card">
-        <h2>公共片库 <span class="muted">NASA · 公共领域</span></h2>
-        <form id="nasaForm" class="row">
-          <input id="nasaInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索：apollo / mars / launch …" aria-label="搜索 NASA 视频" />
+        <h2>公开视频源</h2>
+        <div class="row">
+          <button id="provNasa" class="btn btn--small btn--primary" type="button" aria-pressed="true">NASA</button>
+          <button id="provPexels" class="btn btn--small" type="button" aria-pressed="false">Pexels</button>
+        </div>
+        <form id="sourceForm" class="row">
+          <input id="sourceQuery" type="text" autocomplete="off" spellcheck="false" placeholder="搜索：apollo / 城市 / 海洋 …" aria-label="搜索关键词" />
           <button class="btn btn--small" type="submit">搜索</button>
         </form>
-        <ol id="nasaList" class="playlist"></ol>
-        <p class="hint" id="nasaHint">来源 NASA 影像库（images-api.nasa.gov），可自由观看与再分发；第三方素材除外，详情见条目页。</p>
+        <div id="pexelsKeyRow" class="row" hidden>
+          <input id="pexelsKey" type="text" autocomplete="off" spellcheck="false" placeholder="Pexels API Key（免费申请，只存本地）" aria-label="Pexels API Key" />
+          <button id="pexelsKeySave" class="btn btn--small" type="button">保存</button>
+        </div>
+        <ol id="sourceList" class="playlist"></ol>
+        <p class="hint" id="sourceHint">NASA：公共领域；Pexels：免费素材（Pexels License）。</p>
       </section>
 
       <section class="card">
