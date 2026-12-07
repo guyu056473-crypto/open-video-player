@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <title>OpenVideo · 全平台网页视频播放器</title>
-  <meta name="description" content="开源的全平台网页视频播放器：MP4/WebM/HLS、外挂字幕、播放列表、键盘快捷键、记忆播放位置，零构建，可直接托管到 GitHub Pages。" />
+  <meta name="description" content="开源的全平台网页视频播放器：MP4/WebM/HLS、外挂字幕、播放列表、NASA 公共片库、键盘快捷键、记忆播放位置，零构建，可直接托管到 GitHub Pages。" />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M25 19l20 13-20 13z' fill='white'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -106,7 +106,7 @@
       <section class="card">
         <h2>载入视频</h2>
         <form id="urlForm" class="row">
-          <input id="urlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… .mp4 / .m3u8 或 .webm" aria-label="视频地址" />
+          <input id="urlInput" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… .mp4 / .m3u8 或 .webm" aria-label="视频地址" />
           <button class="btn btn--primary" type="submit">播放</button>
         </form>
         <div class="row">
@@ -114,6 +114,16 @@
           <input id="fileInput" type="file" accept="video/*,.m3u8,.mpd" hidden />
         </div>
         <p class="hint">也可以把视频文件直接拖到这个页面任意位置。</p>
+      </section>
+
+      <section class="card">
+        <h2>公共片库 <span class="muted">NASA · 公共领域</span></h2>
+        <form id="nasaForm" class="row">
+          <input id="nasaInput" type="text" autocomplete="off" spellcheck="false" placeholder="搜索：apollo / mars / launch …" aria-label="搜索 NASA 视频" />
+          <button class="btn btn--small" type="submit">搜索</button>
+        </form>
+        <ol id="nasaList" class="playlist"></ol>
+        <p class="hint" id="nasaHint">来源 NASA 影像库（images-api.nasa.gov），可自由观看与再分发；第三方素材除外，详情见条目页。</p>
       </section>
 
       <section class="card">
@@ -135,7 +145,7 @@
           <input id="subFile" type="file" accept=".vtt,text/vtt" hidden />
         </div>
         <form id="subForm" class="row">
-          <input id="subUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="字幕地址 .vtt" aria-label="字幕地址" />
+          <input id="subUrl" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="字幕地址 .vtt" aria-label="字幕地址" />
           <button class="btn btn--small" type="submit">加载</button>
         </form>
         <p class="hint">外挂字幕遵循同源 / CORS 规则；跨域字幕需要对方允许。</p>
