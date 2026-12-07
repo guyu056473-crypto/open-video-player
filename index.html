@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>OpenVideo · 全平台网页视频播放器</title>
+  <meta name="description" content="开源的全平台网页视频播放器：MP4/WebM/HLS、外挂字幕、播放列表、键盘快捷键、记忆播放位置，零构建，可直接托管到 GitHub Pages。" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%234f8cff'/%3E%3Cpath d='M25 19l20 13-20 13z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z" fill="currentColor"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M7 5h2v14H7zM19 5v14L9 12z" fill="currentColor"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M15 5h2v14h-2zM5 5v14l10-7z" fill="currentColor"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.2a5 5 0 010 7.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M20 9V4h-5M4 15v5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-exit-full" viewBox="0 0 24 24"><path d="M9 4v5H4M15 20v-5h5M15 4v5h5M9 20v-5H4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-pip" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="12" y="11" width="7" height="6" rx="1" fill="currentColor"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" fill="currentColor"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 2a10 10 0 00-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 015 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0012 2z" fill="currentColor"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="OpenVideo 首页">
+      <span class="brand__mark" aria-hidden="true"><svg class="icon"><use href="#i-play"/></svg></span>
+      <span class="brand__name">OpenVideo</span>
+      <span class="brand__tag">开源 · 零构建</span>
+    </a>
+    <div class="topbar__actions">
+      <button id="themeToggle" class="btn btn--icon" type="button" aria-label="切换深色/浅色主题" title="切换主题">
+        <svg class="icon" id="themeIcon"><use id="themeUse" href="#i-sun"/></svg>
+      </button>
+      <a class="btn btn--icon" href="https://github.com/guyu056473-crypto/open-video-player" target="_blank" rel="noreferrer" aria-label="GitHub 仓库" title="GitHub 仓库">
+        <svg class="icon"><use href="#i-github"/></svg>
+      </a>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage" aria-label="播放器">
+      <div class="player" id="player" tabindex="0">
+        <video id="video" playsinline preload="metadata"></video>
+
+        <div class="player__spinner" id="spinner" hidden><span></span></div>
+
+        <button class="player__big" id="bigPlay" type="button" aria-label="播放">
+          <svg class="icon icon--lg"><use href="#i-play"/></svg>
+        </button>
+
+        <div class="player__error" id="errorBox" hidden>
+          <strong id="errorTitle">播放失败</strong>
+          <p id="errorText"></p>
+        </div>
+
+        <div class="controls" id="controls">
+          <input id="seek" class="seek" type="range" min="0" max="1000" value="0" step="1" aria-label="播放进度" />
+          <div class="controls__row">
+            <button id="playPause" class="btn btn--icon" type="button" aria-label="播放">
+              <svg class="icon"><use id="playUse" href="#i-play"/></svg>
+            </button>
+            <button id="prevBtn" class="btn btn--icon" type="button" aria-label="上一个" title="上一个">
+              <svg class="icon"><use href="#i-prev"/></svg>
+            </button>
+            <button id="nextBtn" class="btn btn--icon" type="button" aria-label="下一个" title="下一个">
+              <svg class="icon"><use href="#i-next"/></svg>
+            </button>
+
+            <span class="time" id="timeLabel">0:00 / 0:00</span>
+
+            <span class="spacer"></span>
+
+            <div class="volume">
+              <button id="muteBtn" class="btn btn--icon" type="button" aria-label="静音" title="静音">
+                <svg class="icon"><use id="muteUse" href="#i-volume"/></svg>
+              </button>
+              <input id="volume" class="volume__slider" type="range" min="0" max="1" step="0.01" value="1" aria-label="音量" />
+            </div>
+
+            <select id="rate" class="select" aria-label="播放速度" title="播放速度"></select>
+            <select id="quality" class="select" aria-label="画质" title="画质" hidden></select>
+            <select id="subtitle" class="select" aria-label="字幕" title="字幕"></select>
+
+            <button id="pipBtn" class="btn btn--icon" type="button" aria-label="画中画" title="画中画" hidden>
+              <svg class="icon"><use href="#i-pip"/></svg>
+            </button>
+            <button id="fsBtn" class="btn btn--icon" type="button" aria-label="全屏" title="全屏">
+              <svg class="icon"><use id="fsUse" href="#i-full"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="stage__meta">
+        <h1 id="nowTitle">还没有载入视频</h1>
+        <p id="nowSource" class="muted">粘贴一个 .mp4 / .m3u8 地址，或者把本地文件拖进来。</p>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="card">
+        <h2>载入视频</h2>
+        <form id="urlForm" class="row">
+          <input id="urlInput" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://… .mp4 / .m3u8 或 .webm" aria-label="视频地址" />
+          <button class="btn btn--primary" type="submit">播放</button>
+        </form>
+        <div class="row">
+          <label class="btn" for="fileInput">选择本地文件</label>
+          <input id="fileInput" type="file" accept="video/*,.m3u8,.mpd" hidden />
+          <button id="demoBtn" class="btn" type="button">载入示例流</button>
+        </div>
+        <p class="hint">也可以把视频文件直接拖到这个页面任意位置。</p>
+      </section>
+
+      <section class="card">
+        <h2>播放列表 <span id="count" class="muted"></span></h2>
+        <ol id="playlist" class="playlist" aria-live="polite"></ol>
+        <button id="clearList" class="btn btn--ghost btn--small" type="button">清空列表</button>
+      </section>
+
+      <section class="card">
+        <h2>字幕</h2>
+        <div class="row">
+          <label class="btn btn--small" for="subFile">加载本地 .vtt</label>
+          <input id="subFile" type="file" accept=".vtt,text/vtt" hidden />
+        </div>
+        <form id="subForm" class="row">
+          <input id="subUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="字幕地址 .vtt" aria-label="字幕地址" />
+          <button class="btn btn--small" type="submit">加载</button>
+        </form>
+        <p class="hint">外挂字幕遵循同源 / CORS 规则；跨域字幕需要对方允许。</p>
+      </section>
+
+      <section class="card">
+        <h2>快捷键</h2>
+        <dl class="keys">
+          <div><dt>空格 / K</dt><dd>播放 / 暂停</dd></div>
+          <div><dt>← / →</dt><dd>后退 / 前进 5 秒</dd></div>
+          <div><dt>J / L</dt><dd>后退 / 前进 10 秒</dd></div>
+          <div><dt>↑ / ↓</dt><dd>音量</dd></div>
+          <div><dt>M</dt><dd>静音</dd></div>
+          <div><dt>F</dt><dd>全屏</dd></div>
+          <div><dt>C</dt><dd>切换字幕</dd></div>
+          <div><dt>P</dt><dd>画中画</dd></div>
+          <div><dt>0 – 9</dt><dd>跳到 0% – 90%</dd></div>
+        </dl>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    <span>MIT License · 由 DSH 的 GitHub 插件自动生成并提交</span>
+    <span>HLS 播放由 <a href="https://github.com/video-dev/hls.js" target="_blank" rel="noreferrer">hls.js</a>（Apache-2.0）提供</span>
+  </footer>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <noscript><p class="noscript">这个播放器需要 JavaScript 才能工作。</p></noscript>
+
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1/dist/hls.min.js" defer></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
