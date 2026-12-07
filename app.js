@@ -11,8 +11,8 @@
  * - 画中画、全屏：优先用标准 API，iOS 回退到 webkitEnterFullscreen
  *
  * 内容来源：
- * - 「公共片库」走 NASA 影像库公开接口（公共领域，接口带 CORS）
- * - 「开源示例」是 CC BY 3.0 / CC0 素材
+ * - 公开视频源：NASA（公共领域，免 Key）与 Pexels（免费素材，需免费 API Key）
+ * - 开源示例：CC BY 3.0 / CC0 素材
  * - 其余内容由使用者自己提供（本地文件或自己的直链）
  */
 (() => {
@@ -20,8 +20,10 @@
 
   const $ = (selector, root = document) => root.querySelector(selector)
   const STORE_KEY = 'openvideo:v1'
+  const PEXELS_KEY_STORE = 'openvideo:pexels-key'
   const NASA_API = 'https://images-api.nasa.gov/search'
   const NASA_ASSETS = 'https://images-assets.nasa.gov/video'
+  const PEXELS_API = 'https://api.pexels.com/videos/search'
   const RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
   function clamp(value, min, max) {
@@ -85,10 +87,15 @@
     urlForm: $('#urlForm'),
     urlInput: $('#urlInput'),
     fileInput: $('#fileInput'),
-    nasaForm: $('#nasaForm'),
-    nasaInput: $('#nasaInput'),
-    nasaList: $('#nasaList'),
-    nasaHint: $('#nasaHint'),
+    provNasa: $('#provNasa'),
+    provPexels: $('#provPexels'),
+    sourceForm: $('#sourceForm'),
+    sourceQuery: $('#sourceQuery'),
+    sourceList: $('#sourceList'),
+    sourceHint: $('#sourceHint'),
+    pexelsKeyRow: $('#pexelsKeyRow'),
+    pexelsKey: $('#pexelsKey'),
+    pexelsKeySave: $('#pexelsKeySave'),
     samples: $('#samples'),
     playlist: $('#playlist'),
     count: $('#count'),
@@ -112,6 +119,7 @@
     lastSaveAt: 0,
     toastTimer: 0,
     subtitleMode: -1,
+    provider: 'nasa',
   }
 
   const prefs = loadPrefs()
@@ -159,6 +167,14 @@
       }))
     } catch {
       /* 隐私模式下 localStorage 可能不可写，忽略即可。 */
+    }
+  }
+
+  function readPexelsKey() {
+    try {
+      return (localStorage.getItem(PEXELS_KEY_STORE) || '').trim()
+    } catch {
+      return ''
     }
   }
 
@@ -232,32 +248,44 @@
     })
   }
 
-  /* -------------------------------------------------------------- NASA 片库 */
+  /* ------------------------------------------------------------ 公开视频源 */
 
-  async function searchNasa(term) {
-    const query = (typeof term === 'string' ? term : el.nasaInput.value).trim() || 'apollo'
-    el.nasaHint.textContent = `正在搜索「${query}」…`
-    try {
-      const response = await fetch(`${NASA_API}?media_type=video&page_size=12&q=${encodeURIComponent(query)}`)
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const data = await response.json()
-      const items = (data.collection && data.collection.items) || []
-      renderNasa(items, query)
-    } catch (error) {
-      el.nasaList.textContent = ''
-      el.nasaHint.textContent = `搜索失败：${error.message}。NASA 接口需要联网，部分网络环境可能访问不到。`
+  function selectProvider(provider) {
+    state.provider = provider
+    const pexels = provider === 'pexels'
+    el.provNasa.classList.toggle('btn--primary', !pexels)
+    el.provPexels.classList.toggle('btn--primary', pexels)
+    el.provNasa.setAttribute('aria-pressed', String(!pexels))
+    el.provPexels.setAttribute('aria-pressed', String(pexels))
+    el.pexelsKeyRow.hidden = !pexels
+    el.sourceQuery.placeholder = pexels ? '搜索：城市 / 海洋 / 森林 / 机器 …' : '搜索：apollo / mars / launch …'
+    el.sourceList.textContent = ''
+    if (pexels) {
+      el.pexelsKey.value = readPexelsKey()
+      el.sourceHint.textContent = readPexelsKey()
+        ? 'Pexels：输入关键词搜索免费素材视频。'
+        : 'Pexels 需要免费 API Key：到 pexels.com/api 申请后填到下面，只保存在本机浏览器。'
+    } else {
+      el.sourceHint.textContent = 'NASA：公共领域视频，搜索后点击即播。'
     }
   }
 
-  function renderNasa(items, query) {
-    el.nasaList.textContent = ''
-    const usable = items.filter((item) => item && item.data && item.data[0] && item.data[0].nasa_id)
-    if (usable.length === 0) {
-      el.nasaHint.textContent = `没搜到「${query}」相关的视频，换个关键词试试（比如 apollo、mars、launch、ISS）。`
+  function sourceQuery() {
+    return (el.sourceQuery.value || '').trim()
+  }
+
+  function runSearch(term) {
+    const query = (typeof term === 'string' ? term : sourceQuery()) || (state.provider === 'pexels' ? 'nature' : 'apollo')
+    return state.provider === 'pexels' ? searchPexels(query) : searchNasa(query)
+  }
+
+  function renderSourceList(items, query, providerName) {
+    el.sourceList.textContent = ''
+    if (items.length === 0) {
+      el.sourceHint.textContent = `没搜到「${query}」的视频，换个关键词试试。`
       return
     }
-    usable.forEach((item) => {
-      const info = item.data[0]
+    items.forEach((item) => {
       const listItem = document.createElement('li')
       const button = document.createElement('button')
       button.type = 'button'
@@ -265,19 +293,77 @@
 
       const title = document.createElement('span')
       title.className = 'item__title'
-      title.textContent = info.title || info.nasa_id
+      title.textContent = item.title
 
       const meta = document.createElement('span')
       meta.className = 'item__url'
-      const date = typeof info.date_created === 'string' ? info.date_created.slice(0, 10) : ''
-      meta.textContent = [date, 'NASA · 公共领域'].filter(Boolean).join(' · ')
+      meta.textContent = item.meta
 
       button.append(title, meta)
-      button.addEventListener('click', () => playNasa(info.nasa_id, info.title || info.nasa_id))
+      button.addEventListener('click', item.play)
       listItem.append(button)
-      el.nasaList.append(listItem)
+      el.sourceList.append(listItem)
     })
-    el.nasaHint.textContent = `「${query}」找到 ${usable.length} 条视频，点击即播（来源 NASA 影像库）。`
+    el.sourceHint.textContent = `${providerName}：「${query}」找到 ${items.length} 条，点击即播。`
+  }
+
+  async function searchNasa(term) {
+    el.sourceHint.textContent = `正在 NASA 影像库里搜索「${term}」…`
+    try {
+      const response = await fetch(`${NASA_API}?media_type=video&page_size=12&q=${encodeURIComponent(term)}`)
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await response.json()
+      const raw = (data.collection && data.collection.items) || []
+      const items = raw
+        .filter((item) => item && item.data && item.data[0] && item.data[0].nasa_id)
+        .map((item) => {
+          const info = item.data[0]
+          const date = typeof info.date_created === 'string' ? info.date_created.slice(0, 10) : ''
+          return {
+            title: info.title || info.nasa_id,
+            meta: [date, 'NASA · 公共领域'].filter(Boolean).join(' · '),
+            play: () => playNasa(info.nasa_id, info.title || info.nasa_id),
+          }
+        })
+      renderSourceList(items, term, 'NASA')
+    } catch (error) {
+      el.sourceList.textContent = ''
+      el.sourceHint.textContent = `NASA 搜索失败：${error.message}。需要联网，部分网络环境访问不到。`
+    }
+  }
+
+  async function searchPexels(term) {
+    const key = readPexelsKey()
+    if (!key) {
+      el.sourceList.textContent = ''
+      el.sourceHint.textContent = '先填 Pexels API Key：到 pexels.com/api 免费申请，粘贴到上面的输入框。'
+      return
+    }
+    el.sourceHint.textContent = `正在 Pexels 里搜索「${term}」…`
+    try {
+      const response = await fetch(`${PEXELS_API}?query=${encodeURIComponent(term)}&per_page=12&orientation=landscape`, {
+        headers: { Authorization: key },
+      })
+      if (response.status === 401) {
+        el.sourceHint.textContent = 'Pexels 拒绝了请求：API Key 无效或已过期，请重新申请并保存。'
+        return
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`)
+      const data = await response.json()
+      const items = (data.videos || []).map((video) => {
+        const title = (video.alt || `Pexels 视频 #${video.id}`).slice(0, 120)
+        const author = video.user && video.user.name ? video.user.name : 'Pexels'
+        return {
+          title,
+          meta: `Pexels License · ${author}`,
+          play: () => playPexels(video, title, author),
+        }
+      })
+      renderSourceList(items, term, 'Pexels')
+    } catch (error) {
+      el.sourceList.textContent = ''
+      el.sourceHint.textContent = `Pexels 搜索失败：${error.message}。`
+    }
   }
 
   function playNasa(id, title) {
@@ -288,6 +374,30 @@
       altUrl: `${base}~orig.mp4`,
       license: 'NASA 公共领域',
       credit: 'images.nasa.gov',
+    })
+  }
+
+  function pickPexelsFile(video) {
+    const files = (video.video_files || []).filter((file) => (
+      file && typeof file.link === 'string' && (file.file_type === 'video/mp4' || /\.mp4(\?|$)/i.test(file.link))
+    ))
+    if (files.length === 0) return undefined
+    const byWidth = files.slice().sort((a, b) => (a.width || 0) - (b.width || 0))
+    const preferred = byWidth.find((file) => (file.width || 0) >= 1280) || byWidth[byWidth.length - 1]
+    return preferred.link
+  }
+
+  function playPexels(video, title, author) {
+    const url = pickPexelsFile(video)
+    if (!url) {
+      toast('这条素材没有可直接播放的 MP4')
+      return
+    }
+    addEntry({
+      title,
+      url,
+      license: 'Pexels License',
+      credit: `Pexels · ${author}`,
     })
   }
 
@@ -828,9 +938,23 @@
       el.urlInput.value = ''
     })
 
-    el.nasaForm.addEventListener('submit', (event) => {
+    el.provNasa.addEventListener('click', () => selectProvider('nasa'))
+    el.provPexels.addEventListener('click', () => selectProvider('pexels'))
+    el.sourceForm.addEventListener('submit', (event) => {
       event.preventDefault()
-      void searchNasa(el.nasaInput.value)
+      void runSearch(sourceQuery())
+    })
+    el.pexelsKeySave.addEventListener('click', () => {
+      const key = (el.pexelsKey.value || '').trim()
+      try {
+        if (key) localStorage.setItem(PEXELS_KEY_STORE, key)
+        else localStorage.removeItem(PEXELS_KEY_STORE)
+      } catch {
+        /* 隐私模式下写入失败 */
+      }
+      toast(key ? 'Pexels API Key 已保存到本机' : '已清除 Pexels API Key')
+      if (key) void runSearch(sourceQuery())
+      else el.sourceHint.textContent = 'Pexels 需要免费 API Key：到 pexels.com/api 申请后填到这里。'
     })
 
     el.fileInput.addEventListener('change', () => {
@@ -960,11 +1084,12 @@
     bindEvents()
     renderSamples()
     renderSubtitleOptions()
+    selectProvider('nasa')
 
     prefs.entries.forEach((entry) => addEntry(entry, { autoplay: false }))
     renderPlaylist()
 
-    void searchNasa('apollo')
+    void runSearch('apollo')
 
     const params = new URLSearchParams(location.search)
     const shared = params.get('url') || params.get('src') || decodeURIComponent(location.hash.replace(/^#/, ''))
