@@ -9,6 +9,8 @@
  * - HLS (.m3u8)：Safari / iOS 原生支持；其它浏览器走 hls.js（MSE）
  * - 字幕：<track> + WebVTT
  * - 画中画、全屏：优先用标准 API，iOS 回退到 webkitEnterFullscreen
+ *
+ * 内置示例只收录可自由使用的素材（CC BY 3.0 / CC0），不含来源不明的视频。
  */
 (() => {
   'use strict'
@@ -21,10 +23,33 @@
     return Math.min(max, Math.max(min, value))
   }
 
-  const DEMO = {
-    url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
-    title: 'Big Buck Bunny · HLS 示例',
-  }
+  /** 开源示例：每一项都标了作品、许可证与署名。 */
+  const SAMPLES = [
+    {
+      title: 'Big Buck Bunny · HLS 多码率',
+      url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8',
+      license: 'CC BY 3.0',
+      credit: '© Blender Foundation · bigbuckbunny.org',
+    },
+    {
+      title: 'Big Buck Bunny · 预告片 (MP4)',
+      url: 'https://media.w3.org/2010/05/bunny/trailer.mp4',
+      license: 'CC BY 3.0',
+      credit: '© Blender Foundation · bigbuckbunny.org',
+    },
+    {
+      title: 'Sintel · 预告片 (MP4)',
+      url: 'https://media.w3.org/2010/05/sintel/trailer.mp4',
+      license: 'CC BY 3.0',
+      credit: '© Blender Foundation · sintel.org',
+    },
+    {
+      title: '花朵 · 无版权素材 (MP4)',
+      url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
+      license: 'CC0',
+      credit: 'MDN Web Docs · 公共领域',
+    },
+  ]
 
   const el = {
     player: $('#player'),
@@ -55,7 +80,7 @@
     urlForm: $('#urlForm'),
     urlInput: $('#urlInput'),
     fileInput: $('#fileInput'),
-    demoBtn: $('#demoBtn'),
+    samples: $('#samples'),
     playlist: $('#playlist'),
     count: $('#count'),
     clearList: $('#clearList'),
@@ -114,7 +139,7 @@
         positions: prefs.positions,
         entries: state.entries
           .filter((entry) => !entry.url.startsWith('blob:'))
-          .map((entry) => ({ url: entry.url, title: entry.title }))
+          .map((entry) => ({ url: entry.url, title: entry.title, license: entry.license, credit: entry.credit }))
           .slice(0, 50),
       }))
     } catch {
@@ -169,6 +194,29 @@
     }
   }
 
+  function renderSamples() {
+    el.samples.textContent = ''
+    SAMPLES.forEach((sample) => {
+      const item = document.createElement('li')
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'item'
+
+      const title = document.createElement('span')
+      title.className = 'item__title'
+      title.textContent = sample.title
+
+      const meta = document.createElement('span')
+      meta.className = 'item__url'
+      meta.textContent = `${sample.license} · ${sample.credit}`
+
+      button.append(title, meta)
+      button.addEventListener('click', () => addEntry({ ...sample }))
+      item.append(button)
+      el.samples.append(item)
+    })
+  }
+
   function renderPlaylist() {
     el.playlist.textContent = ''
     state.entries.forEach((entry, index) => {
@@ -209,7 +257,8 @@
   }
 
   function addEntry(input, { autoplay = true } = {}) {
-    const url = typeof input === 'string' ? input.trim() : input.url
+    const source = typeof input === 'string' ? { url: input } : input
+    const url = (source.url || '').trim()
     if (!url) return
     const existing = state.entries.findIndex((entry) => entry.url === url)
     if (existing >= 0) {
@@ -219,7 +268,9 @@
     }
     state.entries.push({
       url,
-      title: (input.title || guessTitle(url)).slice(0, 120),
+      title: (source.title || guessTitle(url)).slice(0, 120),
+      license: source.license,
+      credit: source.credit,
       subs: [],
     })
     renderPlaylist()
@@ -292,7 +343,11 @@
     el.quality.hidden = true
     el.quality.textContent = ''
     el.nowTitle.textContent = entry.title
-    el.nowSource.textContent = entry.url.startsWith('blob:') ? '本地文件' : entry.url
+
+    const parts = [entry.url.startsWith('blob:') ? '本地文件' : entry.url]
+    if (entry.license) parts.push(entry.license)
+    if (entry.credit) parts.push(entry.credit)
+    el.nowSource.textContent = parts.join(' · ')
 
     state.pendingSeek = Number(prefs.positions[entry.url] ?? 0)
     state.subtitleMode = -1
@@ -705,7 +760,6 @@
       el.subUrl.value = ''
     })
 
-    el.demoBtn.addEventListener('click', () => addEntry({ ...DEMO }))
     el.clearList.addEventListener('click', clearPlaylist)
     el.themeToggle.addEventListener('click', () => {
       prefs.theme = effectiveTheme() === 'dark' ? 'light' : 'dark'
@@ -814,6 +868,7 @@
     applyTheme()
     applyVolume()
     bindEvents()
+    renderSamples()
     renderSubtitleOptions()
 
     prefs.entries.forEach((entry) => addEntry(entry, { autoplay: false }))
